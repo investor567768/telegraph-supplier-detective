@@ -431,7 +431,7 @@ async function search(term){
     if(!list.length){ out.textContent='No GLEIF record found for "'+term+'".'; return; }
     out.innerHTML=list.map(d=>{
       const e=d.attributes.entity, reg=d.attributes.registration, a=e.legalAddress||{};
-      return '<div class="hit"><strong>'+esc(e.legalName&&e.legalName.name)+'</strong>LEI '+esc(d.attributes.lei)+' · '+esc(e.status)+' · '+esc(reg&&reg.status)+'<br>Register number: '+esc(e.registeredAs||'not listed')+'<br>Address: '+esc([(a.addressLines||[]).join(', '),a.postalCode,a.city,a.country].filter(Boolean).join(', '))+'</div>';
+      return '<div class="hit"><strong>'+esc(e.legalName&&e.legalName.name)+'</strong>LEI '+esc(d.attributes.lei)+' · '+esc(e.status)+' · '+esc(reg&&reg.status)+'<br>Register number: '+esc(e.registeredAs||'not listed')+'<br>Registered at: '+esc((e.registeredAt&&(e.registeredAt.id||e.registeredAt.other))||'not listed')+' &middot; Jurisdiction: '+esc(e.jurisdiction||'not listed')+'<br>Address: '+esc([(a.addressLines||[]).join(', '),a.postalCode,a.city,a.country].filter(Boolean).join(', '))+'</div>';
     }).join('')+'<p class="muted" style="margin-top:10px;font-size:.88rem">Source: GLEIF public API, read just now.</p>';
   }catch(err){ out.textContent='Could not reach GLEIF ('+err.message+'). Try again in a moment.'; }
 }
