@@ -77,6 +77,15 @@ Asked for Siemens AG's German register number, a Telegraph provider returned the
 
 - **Hangzhou Hikvision Digital Technology:** verdict HOLD. Caught the $2,000 gap between invoice and quote, found matches on the US BIS Entity List and OFAC's NS-CMIC list, and reported the UK and Canada results as empty rather than calling them clean.
 
+## Additional commercial use cases
+
+Matched to the organisers' Additional Commercial Use Cases thread (30 Nov 2026). These are fits with the wording of each use case, not claims that a full product exists. Only what this repo already does is listed.
+
+| Use case | Part this supports | What it does not do |
+|---|---|---|
+| #58 Global Trade Profitability & Market Access Intelligence | The check before a business commits to an order: the Mind checks the supplier's identity against company registers, sanctions and export lists, and the invoice against the purchase order, then returns RELEASE, HOLD or REVIEW with every source and cost. The Hikvision case caught a $2,000 gap between invoice and purchase order and two list matches; the Siemens case caught a wrong register number. See [With and without Telegraph](#with-and-without-telegraph). | No freight, tariff, duty, currency or product-standard checks, and no landed-cost or profitability calculation. |
+| #57 Minds & Portfolio Intelligence Commercialisation | The Minds side: Supplier.Detective is a Mind on Minds, and [SETUP.md](SETUP.md) shows other builders how to connect their own Mind to Anjoman in about 15 minutes. Two builders outside this team have said publicly that they used it (see the table under For judges). | It is not published as a reusable Minds Skill or Tool, and it is not registered as a Telegraph Provider, so no outside application buys from it. |
+
 ## Connect your own Mind
 
 **[SETUP.md](SETUP.md)** shows how to connect any Mind to Anjoman in about 15 minutes, using only the Mind's HTTP tool and an API key. The key stays in the Mind's private store and is never on the site or in this repository.
