@@ -419,12 +419,13 @@ show(0);
 const out=document.getElementById('out'), q=document.getElementById('q');
 async function search(term){
   term=term.trim(); if(!term) return;
-  out.textContent='Searching GLEIF…';
+  out.textContent='Searching GLEIF… its public service can take a few seconds.';
   const isLei=/^[A-Z0-9]{20}$/i.test(term);
   const url=isLei ? 'https://api.gleif.org/api/v1/lei-records/'+encodeURIComponent(term.toUpperCase())
                   : 'https://api.gleif.org/api/v1/lei-records?filter[fulltext]='+encodeURIComponent(term)+'&page[size]=5';
   try{
-    const r=await fetch(url,{headers:{Accept:'application/vnd.api+json'}});
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),25000);
+    const r=await fetch(url,{headers:{Accept:'application/vnd.api+json'},signal:ctl.signal}); clearTimeout(timer);
     if(r.status===404){ out.textContent='No GLEIF record found.'; return; }
     if(!r.ok) throw new Error('GLEIF answered '+r.status);
     const j=await r.json(); const list=Array.isArray(j.data)?j.data:[j.data];
@@ -433,7 +434,7 @@ async function search(term){
       const e=d.attributes.entity, reg=d.attributes.registration, a=e.legalAddress||{};
       return '<div class="hit"><strong>'+esc(e.legalName&&e.legalName.name)+'</strong>LEI '+esc(d.attributes.lei)+' · '+esc(e.status)+' · '+esc(reg&&reg.status)+'<br>Register number: '+esc(e.registeredAs||'not listed')+'<br>Registered at: '+esc((e.registeredAt&&(e.registeredAt.id||e.registeredAt.other))||'not listed')+' &middot; Jurisdiction: '+esc(e.jurisdiction||'not listed')+'<br>Address: '+esc([(a.addressLines||[]).join(', '),a.postalCode,a.city,a.country].filter(Boolean).join(', '))+'</div>';
     }).join('')+'<p class="muted" style="margin-top:10px;font-size:.88rem">Source: GLEIF public API, read just now.</p>';
-  }catch(err){ out.textContent='Could not reach GLEIF ('+err.message+'). Try again in a moment.'; }
+  }catch(err){ out.textContent=(err&&err.name==='AbortError')?'GLEIF did not answer within 25 seconds. Press Search GLEIF again.':'Could not reach GLEIF ('+err.message+'). Try again in a moment.'; }
 }
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();search(q.value);});
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;search(b.dataset.q);}));
