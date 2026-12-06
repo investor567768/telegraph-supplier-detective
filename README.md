@@ -69,6 +69,27 @@ Each case was run twice in a fresh thread ("do not reuse earlier checks"): once 
 
 **Limits we found:** on Hikvision, two paid calls (BIS and UK) came back unanswered, and the Entity List hit came from the Mind's free second source. The Mind reported that itself and held the payment instead of calling it clear. In the clean-control run, the Mind kept its verdict at REVIEW until a missing BIS check was closed.
 
+## Invoice against order check (free, on the site)
+
+Added 6 Dec 2026 for Alibaba use case #2, Trade Assurance & Dispute Resolution. On the [live site](https://telegraph-supplier-detective.vercel.app/#invoice), type what was agreed and what the invoice says. The page compares them and reads GLEIF for the register number or LEI on the invoice, then writes a dispute record to attach to a complaint or a Trade Assurance claim. The record lists both sides, every finding with its source, and what to ask the supplier. Press **Try the Siemens Energy case** to see it return HOLD.
+
+| Check | Result when it fails |
+|---|---|
+| Supplier on the invoice is the one on the order | Mismatch, HOLD |
+| Bank account holder is the supplier | Mismatch, HOLD (a known sign of invoice fraud) |
+| Invoice total and currency match the order | Over the order or a different currency: HOLD. Under the order: Ask |
+| Register number or LEI on the invoice belongs to the named supplier (GLEIF) | Mismatch, HOLD. Not in GLEIF: Ask. GLEIF unreachable: Not checked, never clean |
+| Register number on the invoice matches the order | Mismatch, HOLD |
+| Bank is in the supplier's country | Ask |
+
+If nothing disagrees, it says **Paperwork agrees**, not RELEASE, because this check does not screen sanctions lists.
+
+**Works with Supplier Buyer Check.** After a check on [Supplier Buyer Check](https://supplier-buyer-check.vercel.app), the button **Got the invoice? Compare it with this order** opens this page with the order side already filled in (supplier, LEI, country, order total). The earlier verdict appears at the top and in the dispute record. The two products stay separate and only pass these fields in the link. No button is shown after a STOP.
+
+**Limits:** it runs in the browser and makes no paid Telegraph calls. It does not screen sanctions lists, read bank details or contact the supplier. It does not file the claim. Register numbers are matched only through GLEIF, so a supplier without an LEI shows as Ask.
+
+**Tests:** `node --test test/compare.test.js` (13 tests: the Siemens Energy register case, wrong payee, amount over and under, currency change, GLEIF down, no record, missing fields, the Buyer Check handoff and the dispute record).
+
 ## A real bug it found
 
 Asked for Siemens AG's German register number, a Telegraph provider returned the company's LEI instead. The Mind noticed the answer had the wrong shape, held the decision, recovered the real number (HRB 6684, Amtsgericht München) through GLEIF and only then released. The provider's builder confirmed the bug in the Telegraph Discord and fixed it. [Receipt](https://anjoman.ai/shared/OVQKl9jT5_bGRr7K_7qIhg).
@@ -84,6 +105,7 @@ Matched to the organisers' Additional Commercial Use Cases thread (30 Nov 2026).
 | Use case | Part this supports | What it does not do |
 |---|---|---|
 | #58 Global Trade Profitability & Market Access Intelligence | The check before a business commits to an order: the Mind checks the supplier's identity against company registers, sanctions and export lists, and the invoice against the purchase order, then returns RELEASE, HOLD or REVIEW with every source and cost. The Hikvision case caught a $2,000 gap between invoice and purchase order and two list matches; the Siemens case caught a wrong register number. See [With and without Telegraph](#with-and-without-telegraph). | No freight, tariff, duty, currency or product-standard checks, and no landed-cost or profitability calculation. |
+| Alibaba #2 Trade Assurance & Dispute Resolution | The [invoice against order check](#invoice-against-order-check-free-on-the-site): compares the invoice with the order, checks the register number on the invoice against GLEIF, and writes a dispute record with sources to attach to a claim. Opens pre-filled from Supplier Buyer Check. | No Trade Assurance or Alibaba connection, no sanctions screening in this free check, no delivery or inspection evidence, and it does not file or decide the claim. |
 | #57 Minds & Portfolio Intelligence Commercialisation | The Minds side: Supplier.Detective is a Mind on Minds, and [SETUP.md](SETUP.md) shows other builders how to connect their own Mind to Anjoman in about 15 minutes. Two builders outside this team have said publicly that they used it (see the table under For judges). | It is not published as a reusable Minds Skill or Tool, and it is not registered as a Telegraph Provider, so no outside application buys from it. |
 
 ## Connect your own Mind
@@ -97,6 +119,8 @@ A 3-minute walkthrough of the Siemens wrong-register case, from invoice to HOLD 
 ## Updates
 
 - **30 Nov 2026:** public update in the Telegraph Discord Use Cases thread (https://discord.com/channels/1438396125609463881/1575163695703527544/1576913153416105994) showing how Supplier.Detective and Supplier Buyer Check work together (Buyer Check before the deposit and at delivery, Detective on the invoice), with the live links and repos.
+
+- **6 Dec 2026:** free invoice against order check with a dispute record on the live site (Alibaba use case #2), opened pre-filled from Supplier Buyer Check.
 
 ## Coming next
 

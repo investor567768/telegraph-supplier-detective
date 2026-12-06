@@ -177,7 +177,27 @@
   .foot-links a span { color:var(--accent); }
 
   @media (prefers-reduced-motion:reduce){ .js .rv { opacity:1; transform:none; transition:none; }  html{ scroll-behavior:auto; } .badge.pop{ animation:none; } }
+  /* invoice against order */
+  .ic-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px){ .ic-grid { grid-template-columns:1fr; } }
+  .ic-grid fieldset { border:1px solid var(--line); border-radius:14px; padding:14px 16px 16px; margin:0; }
+  .ic-grid legend { font-weight:700; padding:0 6px; }
+  .ic-grid label { display:block; font-size:.86rem; color:var(--muted); margin:10px 0 4px; }
+  .ic-grid input { width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--line-2); background:var(--bg); color:var(--text); font:400 .97rem 'Geist',sans-serif; }
+  .ic-grid input:focus-visible, .ic-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .ic-row { display:grid; grid-template-columns:1fr 90px; gap:10px; }
+  .ic-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center; }
+  .ic-btn { background:transparent; border:1px solid var(--line-2); color:var(--text); border-radius:12px; padding:12px 16px; font:500 .95rem 'Geist',sans-serif; cursor:pointer; }
+  .ic-btn:hover { border-color:var(--accent); }
+  .ic-from { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:.93rem; }
+  #icOut .badge { display:inline-block; }
+  #icOut .AGREES { background:var(--ok); color:#fff; }
+  .ic-f { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); font-size:.94rem; }
+  .ic-f .st { margin-top:2px; } .ic-f .st.unchecked { color:var(--muted); background:var(--surface-2); }
+  .ic-f small { display:block; color:var(--muted); margin-top:3px; }
+  #icRec { width:100%; min-height:220px; margin-top:12px; padding:12px; border-radius:10px; border:1px solid var(--line-2); background:var(--bg); color:var(--text); font:400 .82rem 'Geist Mono',monospace; }
 </style>
+<script src="compare.js"></script>
 </head>
 <body>
 
@@ -186,6 +206,7 @@
     <a class="brand" href="#top"><span class="logo">S</span>Supplier.Detective</a>
     <nav class="nav" aria-label="Page">
       <a class="opt" href="#lookup">Free lookup</a>
+      <a class="opt" href="#invoice">Invoice check</a>
       <a class="opt" href="#results">Results</a>
       <a class="opt" href="#setup">Build your own</a>
       <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode"><span id="themeIcon">☀</span><span id="themeText">Light</span></button>
@@ -243,6 +264,39 @@
         <button type="button" class="chip" data-q="Hangzhou Hikvision">Hangzhou Hikvision</button>
       </div>
       <div id="out" class="muted" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="invoice">
+  <div class="wrap">
+    <p class="kicker">Free, nothing is spent</p>
+    <h2>Check an invoice against the order.</h2>
+    <p class="muted">Type what you agreed and what the invoice says. It compares the two, reads GLEIF for the register number on the invoice, and writes a record you can attach to a dispute or a Trade Assurance claim. It does not screen sanctions lists: the full check runs inside the Mind.</p>
+    <div class="card">
+      <div id="icFrom" class="ic-from" hidden></div>
+      <form id="icForm" novalidate>
+        <div class="ic-grid">
+          <fieldset><legend>What you agreed (the order)</legend>
+            <label for="o-sup">Supplier</label><input id="o-sup" autocomplete="off">
+            <label for="o-id">Register number or LEI</label><input id="o-id" autocomplete="off">
+            <label for="o-cty">Supplier's country</label><input id="o-cty" autocomplete="off">
+            <div class="ic-row"><div><label for="o-tot">Order total</label><input id="o-tot" inputmode="decimal"></div><div><label for="o-cur">Currency</label><input id="o-cur" maxlength="3"></div></div>
+          </fieldset>
+          <fieldset><legend>What arrived (the invoice)</legend>
+            <label for="i-sup">Supplier</label><input id="i-sup" autocomplete="off" required>
+            <label for="i-id">Register number or LEI</label><input id="i-id" autocomplete="off">
+            <div class="ic-row"><div><label for="i-tot">Invoice total</label><input id="i-tot" inputmode="decimal"></div><div><label for="i-cur">Currency</label><input id="i-cur" maxlength="3"></div></div>
+            <label for="i-pay">Bank account holder</label><input id="i-pay" autocomplete="off">
+            <label for="i-bank">Bank country</label><input id="i-bank" autocomplete="off">
+          </fieldset>
+        </div>
+        <div class="ic-actions">
+          <button class="go" type="submit">Compare invoice and order</button>
+          <button class="ic-btn" type="button" id="icDemo">Try the Siemens Energy case</button>
+        </div>
+      </form>
+      <div id="icOut" aria-live="polite"></div>
     </div>
   </div>
 </section>
@@ -438,6 +492,58 @@ async function search(term){
 }
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();search(q.value);});
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;search(b.dataset.q);}));
+
+/* invoice against order */
+(function(){
+  const IC=window.InvoiceCheck, $=id=>document.getElementById(id), out=$('icOut');
+  const val=id=>$(id).value.trim();
+  const hand=IC.parseHandoff(location.search);
+  if(hand){
+    $('o-sup').value=hand.supplier; $('o-id').value=hand.id; $('o-cty').value=hand.country; $('o-tot').value=hand.total; $('o-cur').value=hand.currency;
+    const f=$('icFrom'); f.hidden=false;
+    f.textContent='Opened from Supplier Buyer Check'+(hand.verdict?': it gave '+hand.verdict+' for '+(hand.supplier||'this supplier')+(hand.checked?' on '+hand.checked:'')+'.':'.')+' The order side is filled in from that check. Add what the invoice says.';
+    setTimeout(()=>{ document.getElementById('invoice').scrollIntoView({behavior:'smooth'}); $('i-sup').focus({preventScroll:true}); },300);
+  }
+  const G='https://api.gleif.org/api/v1/lei-records';
+  function rec(d){ const e=d.attributes.entity; return { lei:d.attributes.lei, legal_name:e.legalName&&e.legalName.name, registered_as:e.registeredAs||null, country:e.legalAddress&&e.legalAddress.country, status:e.status }; }
+  async function lookup(id,name){
+    if(!id) return { r:undefined };
+    const key=id.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const url=key.length===20&&IC.isLei(key) ? G+'/'+key : G+'?filter[fulltext]='+encodeURIComponent(id)+'&page[size]=10';
+    try{
+      const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),25000);
+      const res=await fetch(url,{headers:{Accept:'application/vnd.api+json'},signal:ctl.signal}); clearTimeout(t);
+      if(res.status===404) return { r:null, url };
+      if(!res.ok) return { r:{error:'GLEIF answered '+res.status}, url };
+      const j=await res.json(); const list=(Array.isArray(j.data)?j.data:[j.data]).filter(Boolean).map(rec);
+      return { r:IC.pickRecord(list,id,name), url };
+    }catch(err){ return { r:{error:err&&err.name==='AbortError'?'no answer within 25 seconds':err.message}, url }; }
+  }
+  const LBL={ok:'OK',check:'Ask',unchecked:'Not checked',mismatch:'Mismatch'}, CLS={ok:'ok',check:'warn',unchecked:'unchecked',mismatch:'bad'};
+  async function run(){
+    const order={supplier:val('o-sup'),id:val('o-id'),country:val('o-cty'),total:val('o-tot'),currency:val('o-cur')};
+    const invoice={supplier:val('i-sup'),id:val('i-id'),total:val('i-tot'),currency:val('i-cur'),payee:val('i-pay'),bank_country:val('i-bank')};
+    if(!invoice.supplier){ out.innerHTML='<p class="muted" style="margin-top:14px">Type the supplier name as the invoice shows it.</p>'; $('i-sup').focus(); return; }
+    out.innerHTML='<p class="muted" style="margin-top:14px">Reading GLEIF… its public service can take a few seconds.</p>';
+    const same=order.id && invoice.id && order.id.toUpperCase().replace(/[^A-Z0-9]/g,'')===invoice.id.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const [li,lo]=await Promise.all([lookup(invoice.id,invoice.supplier), same?Promise.resolve({r:undefined}):lookup(order.id,order.supplier)]);
+    const r=IC.compare(order,invoice,{invoice:li.r,order:lo.r});
+    const record=IC.disputeRecord(order,invoice,r,{handoff:hand,gleifUrl:li.url});
+    let h='<div style="margin-top:18px"><span class="badge '+r.verdict+'">'+(r.verdict==='AGREES'?'PAPERWORK AGREES':r.verdict)+'</span><p class="why" style="margin:10px 0 6px">'+esc(r.why)+'</p></div>';
+    h+=r.findings.map(f=>'<div class="ic-f"><span class="st '+CLS[f.status]+'">'+LBL[f.status]+'</span><div><b>'+esc(f.area)+'.</b> '+esc(f.text)+'<small>Source: '+esc(f.source)+'</small></div></div>').join('');
+    h+='<h3 style="margin-top:22px">'+(r.verdict==='HOLD'?'Dispute record':'Check record')+'</h3><p class="muted" style="margin:4px 0 0">Both sides, every finding with its source, and what to ask the supplier. Attach it to your message or claim.</p>';
+    h+='<textarea id="icRec" readonly aria-label="Record">'+esc(record)+'</textarea>';
+    h+='<div class="ic-actions"><button class="ic-btn" type="button" id="icCopy">Copy record</button><button class="ic-btn" type="button" id="icSave">Download record</button><span class="muted" id="icMsg" aria-live="polite"></span></div>';
+    out.innerHTML=h;
+    $('icCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(record); $('icMsg').textContent='Copied.'; }catch(e){ $('icRec').select(); $('icMsg').textContent='Press Ctrl+C to copy.'; } };
+    $('icSave').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([record],{type:'text/plain'})); a.download='invoice-record-'+new Date().toISOString().slice(0,10)+'.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); $('icMsg').textContent='Downloaded.'; };
+  }
+  $('icForm').addEventListener('submit',e=>{e.preventDefault();run();});
+  $('icDemo').onclick=()=>{
+    const v={'o-sup':'Siemens AG','o-id':'HRB 6684','o-cty':'Germany','o-tot':'37000','o-cur':'EUR','i-sup':'Siemens AG','i-id':'HRB 252581','i-tot':'37000','i-cur':'EUR','i-pay':'Siemens AG','i-bank':'Germany'};
+    Object.keys(v).forEach(k=>$(k).value=v[k]); run();
+  };
+})();
 </script>
 </body>
 </html>
