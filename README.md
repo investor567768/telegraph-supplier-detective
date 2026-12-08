@@ -32,7 +32,7 @@ The table uses the organizers' own criterion names from the rules (Section 6, Ap
 ## Commercial summary
 
 - **Who it is for:** small finance and procurement teams that pay suppliers by bank transfer and cannot afford a full compliance department.
-- **What it improves:** a payment is checked against company registers and sanctions lists, and against the purchase order, before the money leaves. Mismatched identities, listed suppliers and invoice gaps are caught.
+- **What it improves:** before a supplier invoice is paid, the supplier is checked against company registers and sanctions lists, and against the purchase order. It does not make or move any payment; a person decides. Mismatched identities, listed suppliers and invoice gaps are caught.
 - **What it does today:** takes an invoice and a purchase order, buys verified facts through Anjoman, second-sources anything doubtful for free, and returns RELEASE, HOLD or REVIEW with every source and cost listed. A check costs about $0.06 to $0.11 on testnet.
 - **Why someone would adopt it:** a wrong payment to a sanctioned or misidentified supplier is far more expensive than a check, and every answer arrives with its sources so a person can verify it.
 - **How to try it:** the [live site](https://telegraph-supplier-detective.vercel.app/) for the free register lookup, the [Mind](https://hellominds.ai/profile/minds/3be43c42-f36b-1410-8467-00039ce7df11) for a full check, or [SETUP.md](SETUP.md) to build your own.
